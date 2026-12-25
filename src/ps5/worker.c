@@ -30,7 +30,7 @@
  * replacement.  PS5 build handles both PS5-native and PS4 saves, so it
  * pulls the PS5 ELF. */
 #define WORKER_PLATFORM "ps5"
-#define UPDATE_TMP_PATH "/data/vice-worker-update.elf"
+#define UPDATE_TMP_PATH "/data/vicesave-update.elf"
 
 /* Forward decl */
 static void worker_self_update(worker_config_t *cfg);
@@ -54,7 +54,7 @@ static int version_at_least(const char *current, const char *required) {
  * The server-side gate returns HTTP 426 to any worker below
  * MIN_WORKER_VERSION; that's what triggers this path. */
 static void worker_self_update(worker_config_t *cfg) {
-    garlic_log("[ViceWorker] self_update: downloading /api/vc-worker/update?platform=%s\n",
+    garlic_log("[ViceSave] self_update: downloading /api/vc-worker/update?platform=%s\n",
                WORKER_PLATFORM);
 
     char update_path[64];

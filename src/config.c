@@ -65,7 +65,7 @@ int config_host_allowed(const char *host) {
 static int config_create_default(const char *path, worker_config_t *cfg) {
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd < 0) {
-        garlic_log("[ViceWorker] Failed to create config at %s\n", path);
+        garlic_log("[ViceSave] Failed to create config at %s\n", path);
         return -1;
     }
 
@@ -80,7 +80,7 @@ static int config_create_default(const char *path, worker_config_t *cfg) {
     write(fd, buf, n);
     close(fd);
 
-    garlic_log("[ViceWorker] Created default config at %s\n", path);
+    garlic_log("[ViceSave] Created default config at %s\n", path);
     return 0;
 }
 
@@ -89,7 +89,7 @@ int config_load(const char *path, worker_config_t *cfg) {
     snprintf(cfg->server_host, sizeof(cfg->server_host), "%s", VC_DEFAULT_HOST);
     cfg->server_port = VC_DEFAULT_PORT;
     snprintf(cfg->worker_key, sizeof(cfg->worker_key), "%s", WORKER_KEY);
-    cfg->poll_interval = 5;
+    cfg->poll_interval = 1;
     cfg->connection_mode = 0;  /* http */
     cfg->tcp_port = 42069;
     snprintf(cfg->work_dir, sizeof(cfg->work_dir), "%s", VC_WORK_DIR);
@@ -100,7 +100,7 @@ int config_load(const char *path, worker_config_t *cfg) {
 
     int fd = open(path, O_RDONLY);
     if (fd < 0) {
-        garlic_log("[ViceWorker] Config not found at %s, creating default...\n", path);
+        garlic_log("[ViceSave] Config not found at %s, creating default...\n", path);
         return config_create_default(path, cfg);
     }
 
@@ -136,7 +136,7 @@ int config_load(const char *path, worker_config_t *cfg) {
                 if (config_host_allowed(val)) {
                     snprintf(cfg->server_host, sizeof(cfg->server_host), "%s", val);
                 } else {
-                    garlic_log("[ViceWorker] Rejected non-Vice-Custom serverHost '%s'; using %s\n",
+                    garlic_log("[ViceSave] Rejected non-Vice-Custom serverHost '%s'; using %s\n",
                                val, VC_DEFAULT_HOST);
                     snprintf(cfg->server_host, sizeof(cfg->server_host), "%s", VC_DEFAULT_HOST);
                 }
@@ -174,7 +174,7 @@ int config_load(const char *path, worker_config_t *cfg) {
         line = nl ? nl + 1 : NULL;
     }
 
-    garlic_log("[ViceWorker] Config: host=%s port=%d key=%s poll=%ds protocol=%s\n",
+    garlic_log("[ViceSave] Config: host=%s port=%d key=%s poll=%ds protocol=%s\n",
            cfg->server_host, cfg->server_port,
            cfg->worker_key[0] ? "(set)" : "(empty)",
            cfg->poll_interval, VC_PROTOCOL);

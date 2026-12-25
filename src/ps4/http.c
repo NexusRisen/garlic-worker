@@ -58,7 +58,7 @@ static in_addr_t resolve_host(const char *host) {
 int http_tcp_connect(const char *host, int port) {
     /* Only allow Vice Custom hosts (plus local elfldr on 127.0.0.1:9021 for self-update) */
     if (!(strcmp(host, "127.0.0.1") == 0 && port == 9021) && !config_host_allowed(host)) {
-        garlic_log("[ViceWorker] Blocked connection to non-Vice-Custom host '%s:%d'\n", host, port);
+        garlic_log("[ViceSave] Blocked connection to non-Vice-Custom host '%s:%d'\n", host, port);
         return -1;
     }
 
@@ -203,7 +203,7 @@ int http_get(const char *host, int port, const char *path,
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
     if (!verify_vc_server(hdr)) {
-        garlic_log("[ViceWorker] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        garlic_log("[ViceSave] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
         close(sock);
         return -1;
     }
@@ -250,7 +250,7 @@ int http_post_json(const char *host, int port, const char *path,
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
     if (!verify_vc_server(hdr)) {
-        garlic_log("[ViceWorker] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        garlic_log("[ViceSave] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
         close(sock);
         return -1;
     }
@@ -295,7 +295,7 @@ int http_post_binary(const char *host, int port, const char *path,
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
     if (!verify_vc_server(hdr)) {
-        garlic_log("[ViceWorker] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        garlic_log("[ViceSave] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
         close(sock);
         return -1;
     }
@@ -333,7 +333,7 @@ int http_download_to_file(const char *host, int port, const char *path,
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
     if (!verify_vc_server(hdr)) {
-        garlic_log("[ViceWorker] Rejected download %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        garlic_log("[ViceSave] Rejected download %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
         close(sock);
         return -1;
     }

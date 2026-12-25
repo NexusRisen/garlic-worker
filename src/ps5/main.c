@@ -44,7 +44,7 @@ static void notify(const char *fmt, ...) {
 /* ── Main ──────────────────────────────────────────────────────── */
 int main(void) {
     /* Name this payload */
-    syscall(SYS_thr_set_name, -1, "vice-worker.elf");
+    syscall(SYS_thr_set_name, -1, "vicesave.elf");
 
     /* Initialize PS5 services */
     sceUserServiceInitialize(0);
@@ -72,11 +72,11 @@ int main(void) {
 
     /* Start worker loop (never returns) */
     if (cfg.connection_mode == 1) {
-        notify("Vice Custom Worker started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
+        notify("ViceSave started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
         log_stream_start(9089);
         worker_loop_tcp(&cfg);
     } else {
-        notify("Vice Custom Worker started (%s:%d, HTTP x%d)", cfg.server_host, cfg.server_port, cfg.http_workers);
+        notify("ViceSave started (%s:%d, HTTP x%d)", cfg.server_host, cfg.server_port, cfg.http_workers);
         log_stream_start(9089);
         worker_loop(&cfg);
     }

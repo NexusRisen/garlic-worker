@@ -12,7 +12,7 @@
 #include "log.h"
 
 #ifndef LOG_PATH
-#define LOG_PATH "/data/vice-worker/log.txt"
+#define LOG_PATH "/data/vicesave/log.txt"
 #endif
 #ifndef LOG_STREAM_PORT
 #define LOG_STREAM_PORT 9089

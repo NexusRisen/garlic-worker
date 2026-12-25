@@ -23,13 +23,13 @@
 #define KEYSTONE_SIZE  0x400
 
 #define WORKER_PLATFORM "ps4"
-#define UPDATE_TMP_PATH "/data/vice-worker-update.elf"
+#define UPDATE_TMP_PATH "/data/vicesave-update.elf"
 
 /* Self-update on HTTP 426 from /next.  Downloads the latest garlic-worker
  * ELF from the server, pipes it into local elfldr on 127.0.0.1:9021, then
  * SIGKILLs ourselves so the replacement can take over. */
 static void worker_self_update(worker_config_t *cfg) {
-    garlic_log("[ViceWorker] self_update: downloading /api/vc-worker/update?platform=%s\n",
+    garlic_log("[ViceSave] self_update: downloading /api/vc-worker/update?platform=%s\n",
                WORKER_PLATFORM);
 
     char update_path[64];

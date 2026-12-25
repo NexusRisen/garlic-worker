@@ -16,9 +16,9 @@
 #define VC_PROTOCOL     "vice-worker-v1"
 #define VC_CLIENT_ID    "vice-custom-worker"
 #define VC_SERVER_ID    "vice-custom-v1"
-#define VC_DATA_DIR     "/data/vice-worker"
-#define VC_CONFIG_PATH  "/data/vice-worker/config.ini"
-#define VC_WORK_DIR     "/data/vice-worker/work"
+#define VC_DATA_DIR     "/data/vicesave"
+#define VC_CONFIG_PATH  "/data/vicesave/config.ini"
+#define VC_WORK_DIR     "/data/vicesave/work"
 
 typedef struct {
     char server_host[256];

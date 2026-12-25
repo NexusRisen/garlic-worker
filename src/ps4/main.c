@@ -44,7 +44,7 @@ static void notify(const char *fmt, ...) {
 /* ── Main ──────────────────────────────────────────────────────── */
 int main(void) {
     /* Name this payload */
-    syscall(SYS_thr_set_name, -1, "vice-worker.elf");
+    syscall(SYS_thr_set_name, -1, "vicesave.elf");
 
     /* Initialize PS4 services */
     sceUserServiceInitialize(0);
@@ -74,10 +74,10 @@ int main(void) {
 
     /* Start worker loop (never returns) */
     if (cfg.connection_mode == 1) {
-        notify("Vice Custom Worker PS4 started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
+        notify("ViceSave PS4 started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
         worker_loop_tcp(&cfg);
     } else {
-        notify("Vice Custom Worker PS4 started (%s:%d)", cfg.server_host, cfg.server_port);
+        notify("ViceSave PS4 started (%s:%d)", cfg.server_host, cfg.server_port);
         worker_loop(&cfg);
     }
 

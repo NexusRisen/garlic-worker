@@ -34,18 +34,18 @@ PS4_SRCS    := src/ps4/main.c src/ps4/http.c src/ps4/worker.c src/ps4/savedata.c
 # Default: build both
 all: ps5 ps4
 
-ps5: vice-worker-ps5.elf
-ps4: vice-worker-ps4.elf
+ps5: vicesave-ps5.elf
+ps4: vicesave-ps4.elf
 
-vice-worker-ps5.elf: $(PS5_SRCS) $(SHARED_SRCS)
+vicesave-ps5.elf: $(PS5_SRCS) $(SHARED_SRCS)
 	@echo "Worker Key: $(WORKER_KEY)"
 	$(PS5_CC) $(PS5_CFLAGS) $(PS5_LDFLAGS) -o $@ $^ $(PS5_LIBS)
 
-vice-worker-ps4.elf: $(PS4_SRCS) $(SHARED_SRCS)
+vicesave-ps4.elf: $(PS4_SRCS) $(SHARED_SRCS)
 	@echo "Worker Key: $(WORKER_KEY)"
 	$(PS4_CC) $(PS4_CFLAGS) $(PS4_LDFLAGS) -o $@ $^ $(PS4_LIBS)
 
 clean:
-	rm -f vice-worker-ps5.elf vice-worker-ps4.elf garlic-worker-ps5.elf garlic-worker-ps4.elf
+	rm -f vicesave-ps5.elf vicesave-ps4.elf vice-worker-ps5.elf vice-worker-ps4.elf garlic-worker-ps5.elf garlic-worker-ps4.elf
 
 .PHONY: all ps5 ps4 clean

@@ -1,8 +1,8 @@
 PS4_PAYLOAD_SDK ?= $(HOME)/code/ps4/ps4-payload-dev-sdk
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 
-WORKER_KEY := $(shell python3 -c "import secrets; print(secrets.token_hex(32))")
-WORKER_VERSION ?= v1.8.0-vc
+WORKER_KEY ?=
+WORKER_VERSION ?= v1.8.1-vc
 VC_DEFAULT_HOST ?= vicecustom.net
 VC_DEFAULT_PORT ?= 80
 VC_ALLOW_LAN ?= 0

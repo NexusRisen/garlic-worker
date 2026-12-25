@@ -11,27 +11,22 @@ This worker is locked to Vice Custom and will **refuse** to communicate with Gar
   - HTTP mode uses `/api/vc-worker/*` with `X-VC-Client: vice-custom-worker`, `X-VC-Protocol: vice-worker-v1`, and `X-VC-Worker-Key`, and requires `X-VC-Server: vice-custom-v1` in every server response.
   - TCP mode sends `"protocol":"vice-worker-v1","app":"vice-custom"` in `auth` and requires `"protocol":"vice-worker-v1","server":"vice-custom"` in `auth_ok`.
 
-## Setup
+## Setup (Zero Config — Anyone Can Host)
 
-1. Build or download the worker ELF for your console:
+No secret key or account is required to host a Vice Custom worker:
+
+1. Download the worker ELF for your console:
    - `vice-worker-ps5.elf` for PS5
    - `vice-worker-ps4.elf` for PS4
-2. Create `/data/vice-worker/config.ini` on your console (a default config is created on first launch):
-
-```ini
-serverHost=vicecustom.net
-serverPort=80
-workerKey=PASTE_YOUR_VICE_CUSTOM_WORKER_KEY_HERE
-pollInterval=5
-httpConcurrentWorkers=1
-```
-
-3. Add the same worker key to `VC_WORKER_KEYS` in your server's `website/includes/garlic_secret.php`.
-4. Send the ELF to your jailbroken console via `elfldr` (port `9021`):
+2. Send the ELF to your jailbroken console via `elfldr` (port `9021`):
 
 ```bash
 cat vice-worker-ps5.elf | nc -w 2 <CONSOLE_IP> 9021
 ```
+
+On first launch, it automatically creates `/data/vice-worker/config.ini` pointed at `vicecustom.net:80` (`pollInterval=5`) and starts handling Vice Custom jobs immediately.
+
+*(Optional: if the server admin later defines `VC_WORKER_KEYS` in `website/includes/garlic_secret.php`, hosts can set `workerKey=...` in `/data/vice-worker/config.ini`.)*
 
 ## Logs
 

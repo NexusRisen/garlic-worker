@@ -9,7 +9,7 @@
 #include "log.h"
 
 #ifndef WORKER_KEY
-#define WORKER_KEY "changeme"
+#define WORKER_KEY ""
 #endif
 
 static int ascii_strcasecmp(const char *a, const char *b) {
@@ -89,7 +89,7 @@ int config_load(const char *path, worker_config_t *cfg) {
     snprintf(cfg->server_host, sizeof(cfg->server_host), "%s", VC_DEFAULT_HOST);
     cfg->server_port = VC_DEFAULT_PORT;
     snprintf(cfg->worker_key, sizeof(cfg->worker_key), "%s", WORKER_KEY);
-    cfg->poll_interval = 60;
+    cfg->poll_interval = 5;
     cfg->connection_mode = 0;  /* http */
     cfg->tcp_port = 42069;
     snprintf(cfg->work_dir, sizeof(cfg->work_dir), "%s", VC_WORK_DIR);

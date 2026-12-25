@@ -28,9 +28,9 @@ jobs:
           git -C ps4-sdk-src checkout --detach ec404898c2829712d9b774cbf5ee6ad5c388a949
           make -C ps4-sdk-src DESTDIR="$PWD/ps4-sdk/ps4-payload-sdk" install
       - name: Build PS5
-        run: make ps5 PS5_PAYLOAD_SDK=$PWD/ps5-sdk/ps5-payload-sdk
+        run: make -B ps5 PS5_PAYLOAD_SDK=$PWD/ps5-sdk/ps5-payload-sdk
       - name: Build PS4
-        run: make ps4 PS4_PAYLOAD_SDK=$PWD/ps4-sdk/ps4-payload-sdk
+        run: make -B ps4 PS4_PAYLOAD_SDK=$PWD/ps4-sdk/ps4-payload-sdk
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

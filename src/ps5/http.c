@@ -71,8 +71,8 @@ int http_tcp_connect(const char *host, int port) {
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0) return -1;
 
-    /* 30 second timeouts */
-    struct timeval tv = {30, 0};
+    /* 45 second timeouts */
+    struct timeval tv = {45, 0};
     setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
@@ -397,10 +397,20 @@ int http_upload_file_chunked(const char *host, int port,
     snprintf(init_path, sizeof(init_path), "%s/init", base_path);
 
     http_response_t resp;
-    if (http_post_json(host, port, init_path, init_body, worker_key, &resp) < 0 ||
-        resp.status != 200) {
+    int init_ok = 0;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (http_post_json(host, port, init_path, init_body, worker_key, &resp) == 0 &&
+            resp.status == 200) {
+            init_ok = 1;
+            break;
+        }
+        garlic_log("[Garlic] Chunk init attempt %d failed (status=%d), retrying...\n",
+                   attempt + 1, resp.status);
+        sleep(1 << attempt);
+    }
+    if (!init_ok) {
         close(fd);
-        garlic_log("[Garlic] Chunk init failed (status=%d)\n", resp.status);
+        garlic_log("[Garlic] Chunk init failed after 3 attempts (status=%d)\n", resp.status);
         return -1;
     }
 
@@ -451,8 +461,8 @@ int http_upload_file_chunked(const char *host, int port,
                 success = 1;
                 break;
             }
-            garlic_log("[Garlic] Chunk %d/%d attempt %d failed, retrying...\n",
-                   i + 1, total_chunks, attempt + 1);
+            garlic_log("[Garlic] Chunk %d/%d attempt %d failed (status=%d), retrying...\n",
+                   i + 1, total_chunks, attempt + 1, resp.status);
             sleep(1 << attempt);
         }
 
@@ -475,9 +485,19 @@ int http_upload_file_chunked(const char *host, int port,
     char complete_body[256];
     snprintf(complete_body, sizeof(complete_body), "{\"upload_id\":\"%s\"}", upload_id);
 
-    if (http_post_json(host, port, complete_path, complete_body, worker_key, &resp) < 0 ||
-        resp.status != 200) {
-        garlic_log("[Garlic] Chunk complete failed (status=%d)\n", resp.status);
+    int complete_ok = 0;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (http_post_json(host, port, complete_path, complete_body, worker_key, &resp) == 0 &&
+            resp.status == 200) {
+            complete_ok = 1;
+            break;
+        }
+        garlic_log("[Garlic] Chunk complete attempt %d failed (status=%d), retrying...\n",
+                   attempt + 1, resp.status);
+        sleep(1 << attempt);
+    }
+    if (!complete_ok) {
+        garlic_log("[Garlic] Chunk complete failed after 3 attempts (status=%d)\n", resp.status);
         return -1;
     }
 

@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #define HTTP_BODY_MAX  65536
-#define CHUNK_SIZE     (5 * 1024 * 1024)  /* 5MB chunks for upload */
+#define CHUNK_SIZE     (2 * 1024 * 1024)  /* 2MB chunks for upload */
 
 typedef struct {
     int  status;

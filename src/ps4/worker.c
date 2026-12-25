@@ -19,22 +19,22 @@
 #include "util.h"
 #include "log.h"
 
-#define WORK_BASE      "/data/garlic/work"
+#define WORK_BASE      VC_WORK_DIR
 #define KEYSTONE_SIZE  0x400
 
 #define WORKER_PLATFORM "ps4"
-#define UPDATE_TMP_PATH "/data/garlic-worker-update.elf"
+#define UPDATE_TMP_PATH "/data/vice-worker-update.elf"
 
 /* Self-update on HTTP 426 from /next.  Downloads the latest garlic-worker
  * ELF from the server, pipes it into local elfldr on 127.0.0.1:9021, then
  * SIGKILLs ourselves so the replacement can take over. */
 static void worker_self_update(worker_config_t *cfg) {
-    garlic_log("[Garlic] self_update: downloading /api/worker/update?platform=%s\n",
+    garlic_log("[ViceWorker] self_update: downloading /api/vc-worker/update?platform=%s\n",
                WORKER_PLATFORM);
 
     char update_path[64];
     snprintf(update_path, sizeof(update_path),
-             "/api/worker/update?platform=%s", WORKER_PLATFORM);
+             "/api/vc-worker/update?platform=%s", WORKER_PLATFORM);
 
     unlink(UPDATE_TMP_PATH);
     int rc = http_download_to_file(cfg->server_host, cfg->server_port,
@@ -127,7 +127,7 @@ static void worker_log(worker_config_t *cfg, const char *job_id,
         tcp_send_msg(g_tcp, body);
     } else {
         char path[MAX_PATH_LEN];
-        snprintf(path, sizeof(path), "/api/worker/jobs/%s/log", job_id);
+        snprintf(path, sizeof(path), "/api/vc-worker/jobs/%s/log", job_id);
         char body[4096];
         snprintf(body, sizeof(body), "{\"level\":\"%s\",\"msg\":\"%s\"}", level, msg);
         http_response_t resp;
@@ -160,7 +160,7 @@ static void worker_set_status(worker_config_t *cfg, const char *job_id,
         tcp_send_msg(g_tcp, body);
     } else {
         char path[MAX_PATH_LEN];
-        snprintf(path, sizeof(path), "/api/worker/jobs/%s/status", job_id);
+        snprintf(path, sizeof(path), "/api/vc-worker/jobs/%s/status", job_id);
         char body[4096];
         if (error)
             snprintf(body, sizeof(body), "{\"status\":\"%s\",\"error\":\"%s\"}", status, error);
@@ -214,7 +214,7 @@ static int worker_download_files(worker_config_t *cfg, const char *job_id,
     } else {
         /* HTTP: download via GET */
         char url[MAX_PATH_LEN];
-        snprintf(url, sizeof(url), "/api/worker/jobs/%s/files", job_id);
+        snprintf(url, sizeof(url), "/api/vc-worker/jobs/%s/files", job_id);
 
         int status = http_download_to_file(cfg->server_host, cfg->server_port,
                                            url, cfg->worker_key, zip_path);
@@ -260,7 +260,7 @@ static int worker_upload_result(worker_config_t *cfg, const char *job_id,
         return 0;
     } else {
         char base_path[MAX_PATH_LEN];
-        snprintf(base_path, sizeof(base_path), "/api/worker/jobs/%s/result", job_id);
+        snprintf(base_path, sizeof(base_path), "/api/vc-worker/jobs/%s/result", job_id);
         return http_upload_file_chunked(cfg->server_host, cfg->server_port,
                                         base_path, zip_path, cfg->worker_key);
     }
@@ -945,7 +945,7 @@ void worker_loop(worker_config_t *cfg) {
     while (1) {
         http_response_t resp;
         int rc = http_get(cfg->server_host, cfg->server_port,
-                          "/api/worker/next?platform=ps4", cfg->worker_key, &resp);
+                          "/api/vc-worker/next?platform=ps4", cfg->worker_key, &resp);
 
         if (rc < 0) {
             garlic_log("[Garlic] Server unreachable, retrying in %ds\n", cfg->poll_interval);
@@ -1066,11 +1066,11 @@ void worker_loop_tcp(worker_config_t *cfg) {
         }
         garlic_log("[TCP] Connected\n");
 
-        /* Authenticate */
+        /* Authenticate (Vice Custom exclusive handshake) */
         char auth_msg[512];
         snprintf(auth_msg, sizeof(auth_msg),
-            "{\"type\":\"auth\",\"key\":\"%s\",\"platform\":\"ps4\"}",
-            cfg->worker_key);
+            "{\"type\":\"auth\",\"protocol\":\"%s\",\"app\":\"vice-custom\",\"key\":\"%s\",\"platform\":\"ps4\",\"version\":\"%s\"}",
+            VC_PROTOCOL, cfg->worker_key, WORKER_VERSION);
         if (tcp_send_msg(&conn, auth_msg) < 0) {
             garlic_log("[TCP] Failed to send auth\n");
             tcp_disconnect(&conn);
@@ -1088,10 +1088,15 @@ void worker_loop_tcp(worker_config_t *cfg) {
             continue;
         }
 
-        char auth_type[32] = {0};
+        char auth_type[32] = {0}, auth_proto[32] = {0}, auth_server[32] = {0};
         json_get_string(resp, "type", auth_type, sizeof(auth_type));
-        if (strcmp(auth_type, "auth_ok") != 0) {
-            garlic_log("[TCP] Auth failed\n");
+        json_get_string(resp, "protocol", auth_proto, sizeof(auth_proto));
+        json_get_string(resp, "server", auth_server, sizeof(auth_server));
+        if (strcmp(auth_type, "auth_ok") != 0 ||
+            strcmp(auth_proto, VC_PROTOCOL) != 0 ||
+            strcmp(auth_server, "vice-custom") != 0) {
+            garlic_log("[TCP] Auth failed or non-Vice-Custom server (type=%s proto=%s server=%s)\n",
+                       auth_type, auth_proto, auth_server);
             tcp_disconnect(&conn);
             sleep(30);
             continue;

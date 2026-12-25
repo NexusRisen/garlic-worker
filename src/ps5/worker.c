@@ -30,7 +30,7 @@
  * replacement.  PS5 build handles both PS5-native and PS4 saves, so it
  * pulls the PS5 ELF. */
 #define WORKER_PLATFORM "ps5"
-#define UPDATE_TMP_PATH "/data/garlic-worker-update.elf"
+#define UPDATE_TMP_PATH "/data/vice-worker-update.elf"
 
 /* Forward decl */
 static void worker_self_update(worker_config_t *cfg);
@@ -54,12 +54,12 @@ static int version_at_least(const char *current, const char *required) {
  * The server-side gate returns HTTP 426 to any worker below
  * MIN_WORKER_VERSION; that's what triggers this path. */
 static void worker_self_update(worker_config_t *cfg) {
-    garlic_log("[Garlic] self_update: downloading /api/worker/update?platform=%s\n",
+    garlic_log("[ViceWorker] self_update: downloading /api/vc-worker/update?platform=%s\n",
                WORKER_PLATFORM);
 
     char update_path[64];
     snprintf(update_path, sizeof(update_path),
-             "/api/worker/update?platform=%s", WORKER_PLATFORM);
+             "/api/vc-worker/update?platform=%s", WORKER_PLATFORM);
 
     unlink(UPDATE_TMP_PATH);
     int rc = http_download_to_file(cfg->server_host, cfg->server_port,
@@ -197,7 +197,7 @@ static void worker_log(worker_config_t *cfg, const char *job_id,
         tcp_send_msg(g_tcp, body);
     } else {
         char path[MAX_PATH_LEN];
-        snprintf(path, sizeof(path), "/api/worker/jobs/%s/log", job_id);
+        snprintf(path, sizeof(path), "/api/vc-worker/jobs/%s/log", job_id);
         char body[4096];
         snprintf(body, sizeof(body), "{\"level\":\"%s\",\"msg\":\"%s\"}", level, msg);
         http_response_t *resp = calloc(1, sizeof(*resp));
@@ -233,7 +233,7 @@ static void worker_set_status(worker_config_t *cfg, const char *job_id,
         tcp_send_msg(g_tcp, body);
     } else {
         char path[MAX_PATH_LEN];
-        snprintf(path, sizeof(path), "/api/worker/jobs/%s/status", job_id);
+        snprintf(path, sizeof(path), "/api/vc-worker/jobs/%s/status", job_id);
         char body[4096];
         if (error)
             snprintf(body, sizeof(body), "{\"status\":\"%s\",\"error\":\"%s\"}", status, error);
@@ -357,7 +357,7 @@ static int worker_download_files(worker_config_t *cfg, const char *job_id,
         garlic_log("[TCP] Downloaded %lld bytes\n", (long long)file_size);
     } else {
         char url[MAX_PATH_LEN];
-        snprintf(url, sizeof(url), "/api/worker/jobs/%s/files", job_id);
+        snprintf(url, sizeof(url), "/api/vc-worker/jobs/%s/files", job_id);
 
         int status = http_download_to_file(cfg->server_host, cfg->server_port,
                                            url, cfg->worker_key, zip_path);
@@ -405,7 +405,7 @@ static int worker_upload_result(worker_config_t *cfg, const char *job_id,
         return 0;
     } else {
         char base_path[MAX_PATH_LEN];
-        snprintf(base_path, sizeof(base_path), "/api/worker/jobs/%s/result", job_id);
+        snprintf(base_path, sizeof(base_path), "/api/vc-worker/jobs/%s/result", job_id);
         return http_upload_file_chunked(cfg->server_host, cfg->server_port,
                                         base_path, zip_path, cfg->worker_key);
     }
@@ -1981,8 +1981,8 @@ static void worker_http_connection(worker_config_t *cfg, int worker_index) {
      * both formats natively via /dev/pfsmgr ioctl 0xc0845302 (PS5 keys
      * embedded in image at 0x800; PS4 keys read from companion .bin file). */
     static const char *poll_paths[] = {
-        "/api/worker/next?platform=ps5",
-        "/api/worker/next?platform=ps4",
+        "/api/vc-worker/next?platform=ps5",
+        "/api/vc-worker/next?platform=ps4",
     };
     int next_platform_idx = 0;
 
@@ -2180,11 +2180,11 @@ static void worker_tcp_connection(worker_config_t *cfg, int worker_index) {
         }
         garlic_log("[TCP] Connected\n");
 
-        /* Authenticate */
+        /* Authenticate (Vice Custom exclusive handshake) */
         char auth_msg[512];
         snprintf(auth_msg, sizeof(auth_msg),
-            "{\"type\":\"auth\",\"key\":\"%s\",\"platform\":\"ps5\",\"version\":\"%s\"}",
-            cfg->worker_key, WORKER_VERSION);
+            "{\"type\":\"auth\",\"protocol\":\"%s\",\"app\":\"vice-custom\",\"key\":\"%s\",\"platform\":\"ps5\",\"version\":\"%s\"}",
+            VC_PROTOCOL, cfg->worker_key, WORKER_VERSION);
         if (tcp_send_msg(&conn, auth_msg) < 0) {
             tcp_disconnect(&conn);
             sleep(backoff);
@@ -2200,10 +2200,15 @@ static void worker_tcp_connection(worker_config_t *cfg, int worker_index) {
             continue;
         }
 
-        char auth_type[32] = {0};
+        char auth_type[32] = {0}, auth_proto[32] = {0}, auth_server[32] = {0};
         json_get_string(resp, "type", auth_type, sizeof(auth_type));
-        if (strcmp(auth_type, "auth_ok") != 0) {
-            garlic_log("[TCP] Auth failed\n");
+        json_get_string(resp, "protocol", auth_proto, sizeof(auth_proto));
+        json_get_string(resp, "server", auth_server, sizeof(auth_server));
+        if (strcmp(auth_type, "auth_ok") != 0 ||
+            strcmp(auth_proto, VC_PROTOCOL) != 0 ||
+            strcmp(auth_server, "vice-custom") != 0) {
+            garlic_log("[TCP] Auth failed or non-Vice-Custom server (type=%s proto=%s server=%s)\n",
+                       auth_type, auth_proto, auth_server);
             tcp_disconnect(&conn);
             sleep(30);
             continue;

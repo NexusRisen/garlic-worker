@@ -12,7 +12,7 @@
 #include "log.h"
 
 #ifndef LOG_PATH
-#define LOG_PATH "/data/garlic/log.txt"
+#define LOG_PATH "/data/vice-worker/log.txt"
 #endif
 #ifndef LOG_STREAM_PORT
 #define LOG_STREAM_PORT 9089
@@ -114,7 +114,7 @@ static void *log_stream_thread(void *arg) {
         }
         if (slot >= 0) {
             g_clients[slot] = cli;
-            const char banner[] = "Garlic log stream\n";
+            const char banner[] = "Vice Custom Worker log stream\n";
             log_write(banner, sizeof(banner) - 1);
         } else {
             close(cli);

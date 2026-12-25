@@ -1,6 +1,6 @@
 /*
- * Garlic Worker - PS5 save processing worker for Garlic Saves
- * Polls HTOS-web server for jobs (decrypt, encrypt, resign, reregion)
+ * Vice Custom Worker - PS5 save processing worker exclusively for Vice Custom
+ * Polls Vice Custom server for jobs (decrypt, encrypt, resign, reregion, ppr_derive)
  * and processes them using PS5 PFS operations.
  */
 
@@ -44,7 +44,7 @@ static void notify(const char *fmt, ...) {
 /* ── Main ──────────────────────────────────────────────────────── */
 int main(void) {
     /* Name this payload */
-    syscall(SYS_thr_set_name, -1, "garlic-worker.elf");
+    syscall(SYS_thr_set_name, -1, "vice-worker.elf");
 
     /* Initialize PS5 services */
     sceUserServiceInitialize(0);
@@ -56,8 +56,8 @@ int main(void) {
     zip_init_crc();
 
     /* Create work directories */
-    mkdir("/data/garlic", 0777);
-    mkdir("/data/garlic/work", 0777);
+    mkdir(VC_DATA_DIR, 0777);
+    mkdir(VC_WORK_DIR, 0777);
     mkdir("/data/save_files", 0777);
 
     /* Initialize file logging */
@@ -65,18 +65,18 @@ int main(void) {
 
     /* Load config */
     worker_config_t cfg;
-    config_load("/data/garlic/config.ini", &cfg);
+    config_load(VC_CONFIG_PATH, &cfg);
 
     /* Start kill switch listener */
     killswitch_start(cfg.kill_port);
 
     /* Start worker loop (never returns) */
     if (cfg.connection_mode == 1) {
-        notify("Garlic Worker started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
+        notify("Vice Custom Worker started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
         log_stream_start(9089);
         worker_loop_tcp(&cfg);
     } else {
-        notify("Garlic Worker started (%s:%d, HTTP x%d)", cfg.server_host, cfg.server_port, cfg.http_workers);
+        notify("Vice Custom Worker started (%s:%d, HTTP x%d)", cfg.server_host, cfg.server_port, cfg.http_workers);
         log_stream_start(9089);
         worker_loop(&cfg);
     }

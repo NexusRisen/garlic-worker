@@ -9,6 +9,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
+#include "config.h"
 #include "http.h"
 #include "json.h"
 #include "util.h"
@@ -55,6 +56,12 @@ static in_addr_t resolve_host(const char *host) {
 /* ── Internal helpers ──────────────────────────────────────────── */
 
 int http_tcp_connect(const char *host, int port) {
+    /* Only allow Vice Custom hosts (plus local elfldr on 127.0.0.1:9021 for self-update) */
+    if (!(strcmp(host, "127.0.0.1") == 0 && port == 9021) && !config_host_allowed(host)) {
+        garlic_log("[ViceWorker] Blocked connection to non-Vice-Custom host '%s:%d'\n", host, port);
+        return -1;
+    }
+
     int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0) return -1;
 
@@ -126,6 +133,17 @@ static int parse_content_length(const char *header) {
     return atoi(p + 15);
 }
 
+static int verify_vc_server(const char *header) {
+    const char *p = my_strcasestr(header, "X-VC-Server:");
+    if (!p) return 0;
+    p += 12;
+    while (*p == ' ' || *p == '\t') p++;
+    size_t want_len = strlen(VC_SERVER_ID);
+    if (strncmp(p, VC_SERVER_ID, want_len) != 0) return 0;
+    char next = p[want_len];
+    return (next == '\r' || next == '\n' || next == ' ' || next == '\t' || next == '\0');
+}
+
 /* Read exactly n bytes from socket */
 static int recv_exact(int sock, void *buf, int n) {
     char *p = buf;
@@ -150,11 +168,13 @@ static int send_request(int sock, const char *method, const char *host,
                     "Host: %s\r\n",
                     method, path, host);
     pos += snprintf(hdr + pos, sizeof(hdr) - pos,
-                    "User-Agent: garlic-worker/" WORKER_VERSION " (PS4)\r\n"
+                    "User-Agent: vice-custom-worker/" WORKER_VERSION " (PS4)\r\n"
+                    "X-VC-Client: " VC_CLIENT_ID "\r\n"
+                    "X-VC-Protocol: " VC_PROTOCOL "\r\n"
                     "Accept-Encoding: identity\r\n");
     if (worker_key && worker_key[0])
         pos += snprintf(hdr + pos, sizeof(hdr) - pos,
-                        "X-Worker-Key: %s\r\n", worker_key);
+                        "X-VC-Worker-Key: %s\r\n", worker_key);
     if (content_type)
         pos += snprintf(hdr + pos, sizeof(hdr) - pos,
                         "Content-Type: %s\r\n", content_type);
@@ -182,6 +202,11 @@ int http_get(const char *host, int port, const char *path,
 
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
+    if (!verify_vc_server(hdr)) {
+        garlic_log("[ViceWorker] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        close(sock);
+        return -1;
+    }
     resp->status = parse_status(hdr);
 
     int cl = parse_content_length(hdr);
@@ -224,6 +249,11 @@ int http_post_json(const char *host, int port, const char *path,
 
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
+    if (!verify_vc_server(hdr)) {
+        garlic_log("[ViceWorker] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        close(sock);
+        return -1;
+    }
     resp->status = parse_status(hdr);
 
     int cl = parse_content_length(hdr);
@@ -264,6 +294,11 @@ int http_post_binary(const char *host, int port, const char *path,
 
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
+    if (!verify_vc_server(hdr)) {
+        garlic_log("[ViceWorker] Rejected request %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        close(sock);
+        return -1;
+    }
     resp->status = parse_status(hdr);
 
     int cl = parse_content_length(hdr);
@@ -297,6 +332,11 @@ int http_download_to_file(const char *host, int port, const char *path,
 
     char hdr[4096];
     recv_headers(sock, hdr, sizeof(hdr));
+    if (!verify_vc_server(hdr)) {
+        garlic_log("[ViceWorker] Rejected download %s: server missing X-VC-Server: %s\n", path, VC_SERVER_ID);
+        close(sock);
+        return -1;
+    }
     int status = parse_status(hdr);
     if (status != 200) {
         close(sock);

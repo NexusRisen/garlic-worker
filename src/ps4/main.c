@@ -1,6 +1,6 @@
 /*
- * Garlic Worker PS4 - PS4 save processing worker for Garlic Saves
- * Polls HTOS-web server for jobs (decrypt, encrypt, resign, reregion)
+ * Vice Custom Worker PS4 - PS4 save processing worker exclusively for Vice Custom
+ * Polls Vice Custom server for jobs (decrypt, encrypt, resign, reregion)
  * and processes them using PS4 PFS operations.
  */
 
@@ -44,7 +44,7 @@ static void notify(const char *fmt, ...) {
 /* ── Main ──────────────────────────────────────────────────────── */
 int main(void) {
     /* Name this payload */
-    syscall(SYS_thr_set_name, -1, "garlic-worker.elf");
+    syscall(SYS_thr_set_name, -1, "vice-worker.elf");
 
     /* Initialize PS4 services */
     sceUserServiceInitialize(0);
@@ -54,8 +54,8 @@ int main(void) {
      * is done in savedata.c before each mount call */
 
     /* Create work directories */
-    mkdir("/data/garlic", 0777);
-    mkdir("/data/garlic/work", 0777);
+    mkdir(VC_DATA_DIR, 0777);
+    mkdir(VC_WORK_DIR, 0777);
     mkdir("/data/save_files", 0777);
 
     /* Initialize file logging early */
@@ -67,25 +67,17 @@ int main(void) {
 
     /* Load config */
     worker_config_t cfg;
-    /* If cecie config exists but garlic config doesn't, copy it over */
-    struct stat cfg_st;
-    if (stat("/data/garlic/config.ini", &cfg_st) < 0 &&
-        stat("/data/cecie/config.ini", &cfg_st) == 0) {
-        garlic_log("[Garlic] Copying config from /data/cecie/config.ini\n");
-        copy_file("/data/cecie/config.ini", "/data/garlic/config.ini");
-    }
-
-    config_load("/data/garlic/config.ini", &cfg);
+    config_load(VC_CONFIG_PATH, &cfg);
 
     /* Start kill switch listener */
-    killswitch_start(8088);
+    killswitch_start(cfg.kill_port);
 
     /* Start worker loop (never returns) */
     if (cfg.connection_mode == 1) {
-        notify("Garlic Worker PS4 started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
+        notify("Vice Custom Worker PS4 started (TCP %s:%d)", cfg.server_host, cfg.tcp_port);
         worker_loop_tcp(&cfg);
     } else {
-        notify("Garlic Worker PS4 started (%s:%d)", cfg.server_host, cfg.server_port);
+        notify("Vice Custom Worker PS4 started (%s:%d)", cfg.server_host, cfg.server_port);
         worker_loop(&cfg);
     }
 
